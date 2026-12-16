@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Triagem Hospitalar — Protocolo de Manchester</title>
+  <style>
+    body {
+      background: #0b0f17;
+      color: #f1f5f9;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    .caixa {
+      background: #131926;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 24px;
+      width: 100%;
+      max-width: 400px;
+    }
+    h1 {
+      font-size: 19px;
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+    p.sub {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: #cbd5e1;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 14px;
+      border-radius: 8px;
+      border: 1px solid #263248;
+      background: #0d121c;
+      color: #fff;
+      box-sizing: border-box;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .demo {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid #1e293b;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .demo div {
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="caixa">
+    <h1>Triagem Hospitalar — Protocolo de Manchester</h1>
+    <p class="sub">Acesso ao sistema de triagem e fluxo de atendimento.</p>
+
+    <form onsubmit="event.preventDefault(); alert('Acesso simulado para o protótipo.');">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" placeholder="triagem@hospital.com" required>
+
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" placeholder="••••••••" required>
+
+      <button type="submit">Entrar no Sistema</button>
+    </form>
+
+    <div class="demo">
+      <div><strong>Admin:</strong> admin@hospital.com / admin123</div>
+      <div><strong>Médico:</strong> medico@hospital.com / med123</div>
+      <div><strong>Enfermeiro:</strong> enfermeiro@hospital.com / enf123</div>
+      <div><strong>Recepção:</strong> recepcao@hospital.com / rec123</div>
+    </div>
+  </div>
+</body>
+</html>
