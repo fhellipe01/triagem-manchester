@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MedFlow — Triagem Hospitalar</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f7fa;--surface:#ffffff;--surface2:#f1f5f9;--border:#d8e0e8;
+  --text:#1f2937;--text-muted:#64748b;--blue:#00b4ff;--green:#00e676;
+  --critical:#ff2d2d;--high:#ff8c00;--medium:#ffd600;--low:#00e676;--very-low:#3b82f6;
+  --font-mono:'Space Mono',monospace;--font-body:'DM Sans',sans-serif;
+  --radius:8px;--sidebar-w:240px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;overflow:hidden}
+.screen{display:none;width:100%;height:100vh}
+.screen.active{display:flex}
+
+/* AUTH */
+.auth-screen{align-items:center;justify-content:center;background:var(--bg);position:relative;overflow:hidden}
+.auth-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(0,180,255,0.06) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(255,45,45,0.05) 0%,transparent 50%);pointer-events:none}
+.auth-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:44px 44px;opacity:0.25;pointer-events:none}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px 44px;width:440px;max-width:95vw;position:relative;z-index:1;animation:fadeUp .4s ease;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.auth-logo{font-family:var(--font-mono);font-size:28px;font-weight:700;color:var(--critical);letter-spacing:-1px;margin-bottom:2px}
+.auth-logo-cross{display:inline-block;margin-right:6px}
+.auth-logo span{color:var(--text-muted);font-size:12px;font-weight:400;display:block;margin-top:3px;letter-spacing:.5px;font-family:var(--font-body)}
+.auth-title{font-size:20px;font-weight:700;margin:24px 0 5px}
+.auth-sub{font-size:13px;color:var(--text-muted);margin-bottom:24px}
+.auth-form-row{margin-bottom:15px}
+.auth-form-row label{display:block;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px}
+.auth-form-row input,.auth-form-row select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:11px 14px;color:var(--text);font-family:var(--font-body);font-size:14px;outline:none;transition:border-color .15s}
+.auth-form-row input:focus,.auth-form-row select:focus{border-color:var(--blue)}
+.auth-form-row select option{background:var(--surface2)}
+.auth-form-row .err{font-size:11px;color:var(--critical);margin-top:5px;display:none}
+.auth-form-row.has-error input,.auth-form-row.has-error select{border-color:var(--critical)}
+.auth-form-row.has-error .err{display:block}
+.auth-btn{width:100%;padding:13px;background:var(--critical);color:#fff;border:none;border-radius:var(--radius);font-family:var(--font-body);font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;margin-top:4px}
+.auth-btn:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.auth-link{text-align:center;margin-top:18px;font-size:13px;color:var(--text-muted)}
+.auth-link a{color:var(--blue);cursor:pointer}
+.auth-link a:hover{text-decoration:underline}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--text-muted);font-size:12px}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.role-selector{display:flex;gap:10px}
+.role-btn{flex:1;padding:10px;border-radius:var(--radius);border:2px solid var(--border);background:none;color:var(--text-muted);font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;text-align:center}
+.role-btn:hover{border-color:var(--blue);color:var(--blue)}
+.role-btn.selected{border-color:var(--blue);color:var(--blue);background:rgba(0,180,255,.1)}
+.demo-users{margin-top:16px;background:var(--surface2);border-radius:var(--radius);padding:13px;border:1px solid var(--border)}
+.demo-users p{font-size:10px;color:var(--text-muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+.demo-item{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border)}
+.demo-item:last-child{border-bottom:none}
+.demo-item span{color:var(--text-muted)}
+.demo-item strong{font-family:var(--font-mono);color:var(--blue);font-size:10px}
+
+/* APP */
+#app-screen{flex-direction:row}
+#sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:10}
+.logo{padding:20px 18px 16px;border-bottom:1px solid var(--border)}
+.logo-name{font-family:var(--font-mono);font-size:20px;font-weight:700;color:var(--critical);letter-spacing:-1px;display:flex;align-items:center;gap:6px}
+.logo-cross{font-size:18px}
+.logo-sub{font-size:10px;color:var(--text-muted);margin-top:3px;letter-spacing:1px;text-transform:uppercase}
+.user-info{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.user-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--critical),var(--high));display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.user-name{font-size:13px;font-weight:600;line-height:1.3}
+.user-role{font-size:11px;color:var(--text-muted)}
+nav{padding:12px 8px;flex:1}
+.nav-section{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;padding:8px 12px 5px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--radius);cursor:pointer;color:var(--text-muted);font-size:13px;font-weight:500;transition:all .15s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:rgba(255,45,45,.12);color:var(--critical)}
+.nav-item .icon{font-size:15px;width:20px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--critical);color:#fff;font-size:10px;font-family:var(--font-mono);padding:2px 6px;border-radius:20px;font-weight:700;animation:pulse-badge 1.5s infinite}
+@keyframes pulse-badge{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.7;transform:scale(1.15)}}
+.sidebar-footer{padding:12px 14px;border-top:1px solid var(--border)}
+.logout-btn{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:var(--radius);cursor:pointer;color:var(--text-muted);font-size:13px;border:none;background:none;width:100%;transition:all .15s}
+.logout-btn:hover{background:rgba(255,45,45,.1);color:var(--critical)}
+
+/* MAIN */
+#main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:13px 26px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+.topbar-title{font-family:var(--font-mono);font-size:15px;font-weight:700}
+.topbar-sub{font-size:12px;color:var(--text-muted);margin-top:2px}
+.content{padding:24px;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page{display:none}
+.page.active{display:block}
+
+/* MANCHESTER LEGEND */
+.manchester-legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.man-tag{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;font-family:var(--font-mono)}
+.man-vermelho{background:rgba(255,45,45,.15);color:#ff2d2d;border:1px solid #ff2d2d}
+.man-laranja{background:rgba(255,140,0,.15);color:#ff8c00;border:1px solid #ff8c00}
+.man-amarelo{background:rgba(255,214,0,.15);color:#ffd600;border:1px solid #ffd600}
+.man-verde{background:rgba(0,230,118,.15);color:#00e676;border:1px solid #00e676}
+.man-azul{background:rgba(59,130,246,.15);color:#3b82f6;border:1px solid #3b82f6}
+
+/* DASHBOARD INTRO */
+.dashboard-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 18px;padding:18px 20px;background:linear-gradient(115deg,rgba(0,180,255,.10),rgba(255,255,255,.92) 55%);border:1px solid var(--border);border-radius:12px}
+.dashboard-kicker{font:700 10px var(--font-mono);letter-spacing:1.6px;color:var(--blue);margin-bottom:5px}
+.dashboard-intro h2{font-size:20px;letter-spacing:-.4px;margin-bottom:4px}
+.dashboard-intro p{font-size:12px;color:var(--text-muted)}
+.queue-total{text-align:right;min-width:100px}
+.queue-total span{display:block;font:700 26px var(--font-mono);color:var(--blue)}
+.queue-total small{font-size:10px;color:var(--text-muted)}
+.report-hint{font-size:11px;color:var(--text-muted);margin-left:8px}
+.ticket-card:focus-visible,.filter-btn:focus-visible,.btn:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;transition:border-color .2s;cursor:default}
+.stat-card:hover{border-color:var(--blue)}
+.stat-label{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px}
+.stat-value{font-family:var(--font-mono);font-size:26px;font-weight:700;line-height:1}
+.stat-sub{font-size:10px;color:var(--text-muted);margin-top:3px}
+.c-v .stat-value{color:#ff2d2d}.c-l .stat-value{color:#ff8c00}.c-a .stat-value{color:#ffd600}.c-g .stat-value{color:#00e676}.c-b .stat-value{color:#3b82f6}
+
+/* FILTERS */
+.filters-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.filter-btn{padding:6px 13px;border-radius:20px;border:1px solid var(--border);background:none;color:var(--text-muted);font-size:12px;font-family:var(--font-body);cursor:pointer;transition:all .15s}
+.filter-btn:hover{border-color:var(--blue);color:var(--blue)}
+.filter-btn.active{background:var(--blue);border-color:var(--blue);color:#000;font-weight:600}
+
+/* PATIENT CARDS */
+.tickets-grid{display:flex;flex-direction:column;gap:8px}
+.ticket-card{background:var(--surface);border:1px solid var(--border);border-left:5px solid;border-radius:var(--radius);padding:13px 16px;cursor:pointer;transition:all .18s;animation:slideUp .25s ease both;display:flex;align-items:center;gap:14px}
+.ticket-card:hover{background:var(--surface2);transform:translateX(3px)}
+.urgency-vermelho{border-left-color:#ff2d2d}.urgency-laranja{border-left-color:#ff8c00}.urgency-amarelo{border-left-color:#ffd600}.urgency-verde{border-left-color:#00e676}.urgency-azul{border-left-color:#3b82f6}
+.ticket-card:hover.urgency-vermelho{border-color:#ff2d2d}.ticket-card:hover.urgency-laranja{border-color:#ff8c00}.ticket-card:hover.urgency-amarelo{border-color:#ffd600}.ticket-card:hover.urgency-verde{border-color:#00e676}.ticket-card:hover.urgency-azul{border-color:#3b82f6}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.ticket-id{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);min-width:76px}
+.ticket-priority-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.ticket-info{flex:1;min-width:0}
+.ticket-name{font-weight:600;font-size:14px;margin-bottom:2px;display:flex;align-items:center;gap:8px}
+.ticket-desc{font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:380px}
+.ticket-meta{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.ticket-time{font-size:11px;color:var(--text-muted);font-family:var(--font-mono)}
+.badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px;font-family:var(--font-mono);white-space:nowrap}
+.badge-vermelho{background:rgba(255,45,45,.18);color:#ff2d2d;border:1px solid #ff2d2d}
+.badge-laranja{background:rgba(255,140,0,.18);color:#ff8c00;border:1px solid #ff8c00}
+.badge-amarelo{background:rgba(255,214,0,.18);color:#ffd600;border:1px solid #ffd600}
+.badge-verde{background:rgba(0,230,118,.18);color:#00e676;border:1px solid #00e676}
+.badge-azul{background:rgba(59,130,246,.18);color:#3b82f6;border:1px solid #3b82f6}
+.badge-aguardando{background:rgba(110,125,143,.18);color:var(--text-muted);border:1px solid var(--border)}
+.badge-atendimento{background:rgba(0,180,255,.18);color:var(--blue);border:1px solid var(--blue)}
+.badge-resolvido{background:rgba(0,230,118,.18);color:#00e676;border:1px solid #00e676}
+.badge-obito{background:rgba(80,80,80,.4);color:#888;border:1px solid #555}
+.badge-tipo{background:var(--surface2);color:var(--text-muted);border:1px solid var(--border)}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-muted)}
+.empty-state .empty-icon{font-size:40px;margin-bottom:12px}
+
+/* FORM */
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:26px 30px;max-width:660px}
+.form-row{margin-bottom:16px}
+.form-row label{display:block;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px}
+.form-row input,.form-row select,.form-row textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;color:var(--text);font-family:var(--font-body);font-size:14px;outline:none;transition:border-color .15s}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{border-color:var(--blue)}
+.form-row textarea{resize:vertical;min-height:80px}
+.form-row select option{background:var(--surface2)}
+.form-row .error-msg{font-size:11px;color:var(--critical);margin-top:5px;display:none}
+.form-row.has-error input,.form-row.has-error select,.form-row.has-error textarea{border-color:var(--critical)}
+.form-row.has-error .error-msg{display:block}
+.form-2col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.priority-btns{display:flex;gap:8px;flex-wrap:wrap}
+.priority-btn{flex:1;min-width:80px;padding:10px 6px;border-radius:var(--radius);border:2px solid var(--border);background:none;color:var(--text-muted);font-family:var(--font-mono);font-size:10px;font-weight:700;cursor:pointer;transition:all .15s;text-align:center;text-transform:uppercase}
+.priority-btn:hover{transform:translateY(-2px)}
+.priority-btn[data-p="Vermelho"].selected{border-color:#ff2d2d;color:#ff2d2d;background:rgba(255,45,45,.1)}
+.priority-btn[data-p="Laranja"].selected{border-color:#ff8c00;color:#ff8c00;background:rgba(255,140,0,.1)}
+.priority-btn[data-p="Amarelo"].selected{border-color:#ffd600;color:#ffd600;background:rgba(255,214,0,.1)}
+.priority-btn[data-p="Verde"].selected{border-color:#00e676;color:#00e676;background:rgba(0,230,118,.1)}
+.priority-btn[data-p="Azul"].selected{border-color:#3b82f6;color:#3b82f6;background:rgba(59,130,246,.1)}
+.success-banner{background:rgba(0,230,118,.1);border:1px solid #00e676;border-radius:var(--radius);padding:12px 16px;display:none;align-items:center;gap:10px;margin-bottom:18px;animation:fadeIn .3s ease}
+.success-banner.show{display:flex}
+.success-banner span{color:#00e676;font-weight:600}
+.vital-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
+/* BUTTONS */
+.btn{padding:9px 18px;border-radius:var(--radius);border:none;font-family:var(--font-body);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--critical);color:#fff}
+.btn-primary:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.btn-danger{background:rgba(255,45,45,.15);color:#ff2d2d;border:1px solid #ff2d2d}
+.btn-danger:hover{background:#ff2d2d;color:#fff}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+.btn-success{background:rgba(0,230,118,.15);color:#00e676;border:1px solid #00e676}
+.btn-success:hover{background:#00e676;color:#000}
+.btn-warning{background:rgba(255,140,0,.15);color:#ff8c00;border:1px solid #ff8c00}
+.btn-warning:hover{background:#ff8c00;color:#fff}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;width:600px;max-width:95vw;max-height:90vh;overflow-y:auto;animation:slideUpModal .25s ease;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+@keyframes slideUpModal{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.modal-header{padding:18px 22px 14px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.modal-id{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);margin-bottom:3px}
+.modal-name{font-size:18px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--text-muted);font-size:22px;cursor:pointer;line-height:1}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:18px 22px}
+.modal-section{margin-bottom:16px}
+.modal-section-title{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.9px;margin-bottom:9px;font-weight:600;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.modal-info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.modal-info-item{background:var(--surface2);border-radius:6px;padding:9px 12px}
+.modal-info-label{font-size:10px;color:var(--text-muted);margin-bottom:3px}
+.modal-info-value{font-size:13px;font-weight:500}
+.modal-desc-box{background:var(--surface2);border-radius:6px;padding:11px 14px;font-size:13px;line-height:1.6}
+.modal-obs{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 14px;color:var(--text);font-family:var(--font-body);font-size:13px;resize:vertical;min-height:70px;outline:none;transition:border-color .15s}
+.modal-obs:focus{border-color:var(--blue)}
+.status-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.modal-footer{padding:13px 22px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.vital-display{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vital-item{background:var(--surface2);border-radius:6px;padding:9px 12px;text-align:center}
+.vital-item .vl{font-family:var(--font-mono);font-size:16px;font-weight:700;color:var(--blue)}
+.vital-item .vn{font-size:10px;color:var(--text-muted);margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+
+/* PROFILE & USERS */
+.profile-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;max-width:540px;margin-bottom:18px}
+.profile-avatar-big{width:68px;height:68px;border-radius:50%;background:linear-gradient(135deg,var(--critical),var(--high));display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:22px;font-weight:700;color:#fff;margin-bottom:14px}
+.profile-name-big{font-size:20px;font-weight:700;margin-bottom:3px}
+.profile-role-big{font-size:13px;color:var(--text-muted);margin-bottom:18px}
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.profile-field{background:var(--surface2);border-radius:var(--radius);padding:11px 14px}
+.profile-field-label{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px}
+.profile-field-value{font-size:14px;font-weight:500}
+.users-table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:var(--radius);overflow:hidden;border:1px solid var(--border)}
+.users-table th{padding:11px 15px;text-align:left;font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--border);font-weight:600}
+.users-table td{padding:11px 15px;font-size:13px;border-bottom:1px solid var(--border)}
+.users-table tr:last-child td{border-bottom:none}
+.users-table tr:hover td{background:var(--surface2)}
+.badge-admin{background:rgba(255,45,45,.18);color:#ff2d2d;border:1px solid #ff2d2d}
+.badge-medico{background:rgba(0,180,255,.18);color:var(--blue);border:1px solid var(--blue)}
+.badge-enfermeiro{background:rgba(0,230,118,.18);color:#00e676;border:1px solid #00e676}
+.badge-recepcionista{background:rgba(255,214,0,.18);color:#ffd600;border:1px solid #ffd600}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.page-header h2{font-family:var(--font-mono);font-size:15px}
+
+/* REPORTS */
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.report-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.report-card-title{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px}
+.bar-chart{display:flex;flex-direction:column;gap:9px}
+.bar-row{display:flex;align-items:center;gap:9px}
+.bar-label{font-size:11px;min-width:100px;color:var(--text-muted)}
+.bar-track{flex:1;background:var(--surface2);border-radius:4px;height:10px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;background:var(--blue);transition:width .8s cubic-bezier(.25,.8,.25,1)}
+.bar-count{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);min-width:20px;text-align:right}
+.status-list{display:flex;flex-direction:column;gap:9px}
+.status-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.status-row:last-child{border-bottom:none}
+.status-row-val{font-family:var(--font-mono);font-size:17px;font-weight:700}
+
+/* TOAST */
+#toast-container{position:fixed;bottom:22px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--blue);border-radius:var(--radius);padding:11px 16px;font-size:13px;min-width:250px;max-width:320px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:toastIn .3s ease;display:flex;align-items:center;gap:9px}
+.toast.success{border-left-color:#00e676}.toast.error{border-left-color:#ff2d2d}.toast.warning{border-left-color:#ff8c00}
+@keyframes toastIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{from{opacity:1}to{opacity:0;transform:translateX(40px)}}
+
+/* CONFIRM */
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:200;display:none;align-items:center;justify-content:center}
+.confirm-overlay.open{display:flex}
+.confirm-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:28px 30px;width:360px;text-align:center;animation:slideUpModal .2s ease}
+.confirm-icon{font-size:32px;margin-bottom:12px}
+.confirm-title{font-family:var(--font-mono);font-size:15px;font-weight:700;margin-bottom:8px}
+.confirm-sub{font-size:13px;color:var(--text-muted);margin-bottom:20px}
+.confirm-btns{display:flex;gap:10px;justify-content:center}
+
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+@media(max-width:768px){.dashboard-intro{padding:14px}.dashboard-intro h2{font-size:17px}.queue-total span{font-size:22px}.report-hint{display:block;margin:8px 0 0}:root{--sidebar-w:56px}.nav-item span:not(.icon),.logo-sub,.logo-name,.user-name,.user-role{display:none}.nav-item{justify-content:center}.stats-row{grid-template-columns:1fr 1fr}.report-grid{grid-template-columns:1fr}.modal-info-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="screen auth-screen active" id="screen-login">
+  <div class="auth-bg"></div><div class="auth-grid"></div>
+  <div class="auth-card">
+    <div class="auth-logo"><span class="auth-logo-cross">🏥</span>MedFlow<span>Sistema de Triagem Hospitalar — Protocolo Manchester</span></div>
+    <div class="auth-title">Acesso ao Sistema</div>
+    <div class="auth-sub">Entre com suas credenciais institucionais</div>
+    <div class="auth-form-row" id="li-email-row"><label>E-mail</label><input type="email" id="li-email" placeholder="seu@hospital.com" onkeydown="if(event.key==='Enter')doLogin()"/><div class="err">E-mail não encontrado</div></div>
+    <div class="auth-form-row" id="li-pass-row"><label>Senha</label><input type="password" id="li-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/><div class="err">Senha incorreta</div></div>
+    <button class="auth-btn" onclick="doLogin()">Entrar no Sistema</button>
+    <div class="auth-link">Novo profissional? <a onclick="showScreen('screen-register')">Solicitar acesso</a></div>
+    <div class="auth-divider">contas de demonstração</div>
+    <div class="demo-users">
+      <p>Use para testar agora:</p>
+      <div class="demo-item"><span>👑 Admin</span><strong>admin@hospital.com / admin123</strong></div>
+      <div class="demo-item"><span>👨‍⚕️ Médico</span><strong>medico@hospital.com / med123</strong></div>
+      <div class="demo-item"><span>👩‍⚕️ Enfermeiro</span><strong>enfermeiro@hospital.com / enf123</strong></div>
+      <div class="demo-item"><span>🖥️ Recepção</span><strong>recepcao@hospital.com / rec123</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- CADASTRO -->
+<div class="screen auth-screen" id="screen-register">
+  <div class="auth-bg"></div><div class="auth-grid"></div>
+  <div class="auth-card">
+    <div class="auth-logo"><span class="auth-logo-cross">🏥</span>MedFlow<span>Cadastro de Profissional</span></div>
+    <div class="auth-title">Novo Cadastro</div>
+    <div class="auth-sub">Preencha os dados para solicitar acesso</div>
+    <div class="auth-form-row" id="rg-nome-row"><label>Nome completo</label><input type="text" id="rg-nome" placeholder="Dr. João da Silva"/><div class="err">Nome obrigatório</div></div>
+    <div class="auth-form-row" id="rg-email-row"><label>E-mail institucional</label><input type="email" id="rg-email" placeholder="nome@hospital.com"/><div class="err">E-mail inválido ou já cadastrado</div></div>
+    <div class="auth-form-row" id="rg-pass-row"><label>Senha</label><input type="password" id="rg-pass" placeholder="Mínimo 6 caracteres"/><div class="err">Mínimo 6 caracteres</div></div>
+    <div class="auth-form-row"><label>Cargo / Função</label>
+      <div class="role-selector">
+        <button class="role-btn selected" data-role="Recepcionista" onclick="selectRole(this)">🖥️ Recepção</button>
+        <button class="role-btn" data-role="Enfermeiro" onclick="selectRole(this)">👩‍⚕️ Enfermeiro</button>
+        <button class="role-btn" data-role="Médico" onclick="selectRole(this)">👨‍⚕️ Médico</button>
+      </div>
+    </div>
+    <button class="auth-btn" onclick="doRegister()">Criar Conta</button>
+    <div class="auth-link">Já tem acesso? <a onclick="showScreen('screen-login')">Entrar</a></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="screen" id="app-screen" style="flex-direction:row">
+  <aside id="sidebar">
+    <div class="logo">
+      <div class="logo-name"><span class="logo-cross">🏥</span>MedFlow</div>
+      <div class="logo-sub">Triagem Hospitalar</div>
+    </div>
+    <div class="user-info">
+      <div class="user-avatar" id="sb-avatar">?</div>
+      <div><div class="user-name" id="sb-name">—</div><div class="user-role" id="sb-role">—</div></div>
+    </div>
+    <nav>
+      <div class="nav-section">Principal</div>
+      <button class="nav-item active" onclick="navigate('dashboard')" id="nav-dashboard"><span class="icon">🚨</span><span>Triagem</span><span class="nav-badge" id="critical-badge" style="display:none">0</span></button>
+      <button class="nav-item" onclick="navigate('novo')" id="nav-novo"><span class="icon">➕</span><span>Novo Paciente</span></button>
+      <div class="nav-section" id="nav-sec-admin" style="display:none">Administração</div>
+      <button class="nav-item" onclick="navigate('usuarios')" id="nav-usuarios" style="display:none"><span class="icon">👥</span><span>Equipe</span></button>
+      <button class="nav-item" onclick="navigate('relatorios')" id="nav-relatorios"><span class="icon">📊</span><span>Relatórios</span></button>
+      <div class="nav-section">Conta</div>
+      <button class="nav-item" onclick="navigate('perfil')" id="nav-perfil"><span class="icon">👤</span><span>Meu Perfil</span></button>
+    </nav>
+    <div class="sidebar-footer"><button class="logout-btn" onclick="doLogout()">🚪 <span>Sair</span></button></div>
+  </aside>
+
+  <main id="main">
+    <div class="topbar">
+      <div><div class="topbar-title" id="topbar-title">Triagem</div><div class="topbar-sub" id="topbar-sub">Fila de atendimento — Protocolo de Manchester</div></div>
+      <span id="topbar-clock" style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted)"></span>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="content page active" id="page-dashboard">
+      <div class="dashboard-intro">
+        <div><div class="dashboard-kicker">VISÃO GERAL</div><h2>Fila de atendimento</h2><p>Pacientes organizados por prioridade de triagem.</p></div>
+        <div class="queue-total"><span id="queue-total">0</span><small>pacientes cadastrados</small></div>
+      </div>
+      <div class="manchester-legend">
+        <div class="man-tag man-vermelho">🔴 Vermelho — Imediato</div>
+        <div class="man-tag man-laranja">🟠 Laranja — Muito Urgente</div>
+        <div class="man-tag man-amarelo">🟡 Amarelo — Urgente</div>
+        <div class="man-tag man-verde">🟢 Verde — Pouco Urgente</div>
+        <div class="man-tag man-azul">🔵 Azul — Não Urgente</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card c-v"><div class="stat-label">🔴 Imediato</div><div class="stat-value" id="stat-v">0</div><div class="stat-sub">Atender já</div></div>
+        <div class="stat-card c-l"><div class="stat-label">🟠 Muito Urgente</div><div class="stat-value" id="stat-l">0</div><div class="stat-sub">≤ 10 min</div></div>
+        <div class="stat-card c-a"><div class="stat-label">🟡 Urgente</div><div class="stat-value" id="stat-a">0</div><div class="stat-sub">≤ 30 min</div></div>
+        <div class="stat-card c-g"><div class="stat-label">🟢 Pouco Urgente</div><div class="stat-value" id="stat-g">0</div><div class="stat-sub">≤ 120 min</div></div>
+        <div class="stat-card c-b"><div class="stat-label">🔵 Não Urgente</div><div class="stat-value" id="stat-b">0</div><div class="stat-sub">≤ 240 min</div></div>
+      </div>
+      <div class="filters-row" id="priority-filters">
+        <button class="filter-btn active" onclick="setFilter('priority','Todos',this)">Todos</button>
+        <button class="filter-btn" onclick="setFilter('priority','Vermelho',this)">🔴 Imediato</button>
+        <button class="filter-btn" onclick="setFilter('priority','Laranja',this)">🟠 Muito Urgente</button>
+        <button class="filter-btn" onclick="setFilter('priority','Amarelo',this)">🟡 Urgente</button>
+        <button class="filter-btn" onclick="setFilter('priority','Verde',this)">🟢 Pouco Urgente</button>
+        <button class="filter-btn" onclick="setFilter('priority','Azul',this)">🔵 Não Urgente</button>
+      </div>
+      <div class="filters-row" id="status-filters">
+        <button class="filter-btn active" onclick="setFilter('status','Todos',this)">Todos Status</button>
+        <button class="filter-btn" onclick="setFilter('status','Aguardando',this)">Aguardando</button>
+        <button class="filter-btn" onclick="setFilter('status','Em Atendimento',this)">Em Atendimento</button>
+        <button class="filter-btn" onclick="setFilter('status','Alta',this)">Alta</button>
+        <button class="filter-btn" onclick="setFilter('status','Óbito',this)">Óbito</button>
+      </div>
+      <div class="tickets-grid" id="tickets-list"></div>
+    </div>
+
+    <!-- NOVO PACIENTE -->
+    <div class="content page" id="page-novo">
+      <div class="success-banner" id="success-banner"><span>✔</span><span id="success-text">Paciente registrado!</span></div>
+      <div class="form-card">
+        <div class="form-2col">
+          <div class="form-row" id="fr-nome"><label>Nome do Paciente</label><input type="text" id="f-nome" placeholder="Nome completo"/><div class="error-msg">Campo obrigatório</div></div>
+          <div class="form-row" id="fr-idade"><label>Idade</label><input type="number" id="f-idade" placeholder="Ex: 34" min="0" max="120"/><div class="error-msg">Informe uma idade válida entre 0 e 120 anos.</div></div>
+        </div>
+        <div class="form-2col">
+          <div class="form-row" id="fr-sexo"><label>Sexo</label>
+            <select id="f-sexo"><option value="">Selecione...</option><option>Masculino</option><option>Feminino</option><option>Outro</option></select>
+            <div class="error-msg">Selecione</div></div>
+          <div class="form-row" id="fr-tipo"><label>Queixa Principal</label>
+            <select id="f-tipo">
+              <option value="">Selecione...</option>
+              <option>Trauma / Acidente</option>
+              <option>Dor no Peito / Cardíaco</option>
+              <option>AVC / Neurológico</option>
+              <option>Dificuldade Respiratória</option>
+              <option>Hemorragia / Sangramento</option>
+              <option>Queimadura</option>
+              <option>Intoxicação / Overdose</option>
+              <option>Dor Abdominal</option>
+              <option>Febre / Infecção</option>
+              <option>Fratura / Ortopédico</option>
+              <option>Psiquiátrico / Agitação</option>
+              <option>Gestante / Obstétrico</option>
+              <option>Alérgico / Anafilaxia</option>
+              <option>Outros Sintomas</option>
+            </select>
+            <div class="error-msg">Selecione a queixa</div></div>
+        </div>
+        <div class="form-row" id="fr-desc"><label>Histórico e Sintomas</label><textarea id="f-desc" placeholder="Descreva os sintomas, histórico relevante, medicamentos em uso..."></textarea><div class="error-msg">Descreva os sintomas</div></div>
+        <div class="form-row"><label>Sinais Vitais (opcional)</label>
+          <div class="vital-grid">
+            <input type="text" id="f-pa" placeholder="PA: ex. 120/80 mmHg"/>
+            <input type="text" id="f-fc" placeholder="FC: ex. 72 bpm"/>
+            <input type="text" id="f-temp" placeholder="Temp: ex. 37.5°C"/>
+            <input type="text" id="f-spo2" placeholder="SpO2: ex. 98%"/>
+            <input type="text" id="f-fr" placeholder="FR: ex. 16 irpm"/>
+            <input type="text" id="f-hgt" placeholder="HGT: ex. 95 mg/dL"/>
+          </div>
+        </div>
+        <div class="form-row" id="fr-priority"><label>Classificação de Risco (Protocolo Manchester)</label>
+          <div class="priority-btns">
+            <button class="priority-btn" data-p="Vermelho" onclick="selectPriority(this)">🔴<br>Imediato</button>
+            <button class="priority-btn" data-p="Laranja" onclick="selectPriority(this)">🟠<br>M. Urgente</button>
+            <button class="priority-btn" data-p="Amarelo" onclick="selectPriority(this)">🟡<br>Urgente</button>
+            <button class="priority-btn" data-p="Verde" onclick="selectPriority(this)">🟢<br>P. Urgente</button>
+            <button class="priority-btn" data-p="Azul" onclick="selectPriority(this)">🔵<br>Não Urgente</button>
+          </div>
+          <div class="error-msg">Selecione a classificação</div></div>
+        <button class="btn btn-primary" onclick="submitTicket()" style="margin-top:4px;padding:12px 24px;font-size:14px">➕ Registrar Paciente</button>
+      </div>
+    </div>
+
+    <!-- EQUIPE (admin) -->
+    <div class="content page" id="page-usuarios">
+      <div class="page-header"><h2>Equipe de Profissionais</h2><button class="btn btn-primary" onclick="openAddUser()">➕ Novo Profissional</button></div>
+      <table class="users-table"><thead><tr><th>Profissional</th><th>E-mail</th><th>Cargo</th><th>Atendimentos</th><th>Ação</th></tr></thead><tbody id="users-tbody"></tbody></table>
+    </div>
+
+    <!-- RELATORIOS -->
+    <div class="content page" id="page-relatorios">
+      <div class="report-grid">
+        <div class="report-card"><div class="report-card-title">Por Status</div><div class="status-list" id="report-status"></div></div>
+        <div class="report-card"><div class="report-card-title">Por Queixa Principal</div><div class="bar-chart" id="report-types"></div></div>
+        <div class="report-card"><div class="report-card-title">Por Classificação (Manchester)</div><div class="bar-chart" id="report-urgency"></div></div>
+        <div class="report-card"><div class="report-card-title">Tempo Máximo de Espera</div><div class="status-list" id="report-time"></div></div>
+      </div>
+      <button class="btn btn-ghost" onclick="copyReport()">⬇ Baixar relatório CSV</button> <span class="report-hint">Arquivo compatível com Excel</span>
+    </div>
+
+    <!-- PERFIL -->
+    <div class="content page" id="page-perfil">
+      <div class="profile-card">
+        <div class="profile-avatar-big" id="prof-avatar">?</div>
+        <div class="profile-name-big" id="prof-name">—</div>
+        <div class="profile-role-big" id="prof-role">—</div>
+        <div class="profile-grid">
+          <div class="profile-field"><div class="profile-field-label">E-mail</div><div class="profile-field-value" id="prof-email">—</div></div>
+          <div class="profile-field"><div class="profile-field-label">Cargo</div><div class="profile-field-value" id="prof-role2">—</div></div>
+          <div class="profile-field"><div class="profile-field-label">Membro desde</div><div class="profile-field-value" id="prof-since">—</div></div>
+          <div class="profile-field"><div class="profile-field-label">Pacientes atendidos</div><div class="profile-field-value" id="prof-tickets">—</div></div>
+        </div>
+        <button class="btn btn-ghost" onclick="doLogout()">🚪 Sair da conta</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- PATIENT MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOverlay(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-id" id="m-id"></div><div class="modal-name" id="m-name"></div></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section">
+        <div class="modal-section-title">Dados do Paciente</div>
+        <div class="modal-info-grid">
+          <div class="modal-info-item"><div class="modal-info-label">Idade / Sexo</div><div class="modal-info-value" id="m-idsexo"></div></div>
+          <div class="modal-info-item"><div class="modal-info-label">Queixa Principal</div><div class="modal-info-value" id="m-tipo"></div></div>
+          <div class="modal-info-item"><div class="modal-info-label">Classificação</div><div class="modal-info-value" id="m-priority"></div></div>
+          <div class="modal-info-item"><div class="modal-info-label">Status</div><div class="modal-info-value" id="m-status"></div></div>
+          <div class="modal-info-item"><div class="modal-info-label">Entrada</div><div class="modal-info-value" id="m-time"></div></div>
+          <div class="modal-info-item"><div class="modal-info-label">Protocolo N°</div><div class="modal-info-value" id="m-proto" style="font-family:var(--font-mono);color:var(--blue)"></div></div>
+        </div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Sinais Vitais</div>
+        <div class="vital-display" id="m-vitals"></div>
+      </div>
+      <div class="modal-section"><div class="modal-section-title">Histórico / Sintomas</div><div class="modal-desc-box" id="m-desc"></div></div>
+      <div class="modal-section" id="m-status-section">
+        <div class="modal-section-title">Atualizar Status</div>
+        <div class="status-btns" id="m-status-btns"></div>
+      </div>
+      <div class="modal-section"><div class="modal-section-title">Evolução / Observações Clínicas</div><textarea class="modal-obs" id="m-obs" placeholder="Registre evoluções, medicações administradas, condutas tomadas..." oninput="saveObs()"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="m-delete-btn" onclick="confirmDelete()">🗑 Remover</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD USER MODAL -->
+<div class="modal-overlay" id="adduser-overlay" onclick="if(event.target===this)closeAddUser()">
+  <div class="modal" style="width:420px">
+    <div class="modal-header"><div><div class="modal-name">Novo Profissional</div></div><button class="modal-close" onclick="closeAddUser()">✕</button></div>
+    <div class="modal-body">
+      <div class="auth-form-row" id="au-nome-row"><label>Nome</label><input type="text" id="au-nome"/><div class="err">Obrigatório</div></div>
+      <div class="auth-form-row" id="au-email-row"><label>E-mail</label><input type="email" id="au-email"/><div class="err">Inválido ou já existente</div></div>
+      <div class="auth-form-row" id="au-pass-row"><label>Senha</label><input type="password" id="au-pass" placeholder="Mínimo 6 caracteres"/><div class="err">Mínimo 6 caracteres</div></div>
+      <div class="auth-form-row"><label>Cargo</label>
+        <select id="au-role" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;color:var(--text);font-family:var(--font-body);font-size:14px;outline:none">
+          <option>Recepcionista</option><option>Enfermeiro</option><option>Médico</option><option>Admin</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeAddUser()">Cancelar</button><button class="btn btn-primary" onclick="saveNewUser()">Criar</button></div>
+  </div>
+</div>
+
+<!-- CONFIRM -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-icon">⚠️</div>
+    <div class="confirm-title">Remover Paciente?</div>
+    <div class="confirm-sub">Esta ação removerá o registro permanentemente.</div>
+    <div class="confirm-btns"><button class="btn btn-danger" onclick="deleteTicket()">Remover</button><button class="btn btn-ghost" onclick="closeConfirm()">Cancelar</button></div>
+  </div>
+</div>
+<div id="toast-container"></div>
+
+<script>
+// ===== STATE =====
+let currentUser=null,tickets=[],users=[],counter=0;
+let filters={priority:'Todos',status:'Todos'};
+let activeModal=null,selectedPriority='';
+
+// ===== USERS =====
+function initUsers(){
+  users=[
+    {id:1,nome:'Admin Hospital',email:'admin@hospital.com',pass:'admin123',role:'Admin',since:'Jan 2025'},
+    {id:2,nome:'Dr. Marcos Vieira',email:'medico@hospital.com',pass:'med123',role:'Médico',since:'Fev 2025'},
+    {id:3,nome:'Enf. Ana Beatriz',email:'enfermeiro@hospital.com',pass:'enf123',role:'Enfermeiro',since:'Mar 2025'},
+    {id:4,nome:'Carlos Recepção',email:'recepcao@hospital.com',pass:'rec123',role:'Recepcionista',since:'Abr 2025'},
+  ];
+}
+
+// ===== MOCK PATIENTS =====
+function initTickets(){
+  const mock=[
+    {nome:'Roberto Almeida',idade:58,sexo:'Masculino',tipo:'Dor no Peito / Cardíaco',desc:'Dor precordial intensa com irradiação para o braço esquerdo há 40 minutos. Sudorese profusa. Histórico de HAS e DM2.',priority:'Vermelho',status:'Em Atendimento',obs:'ECG realizado. IAM confirmado. Cateterismo solicitado.',pa:'190/110',fc:'108',temp:'36.8°C',spo2:'94%',fr:'22',hgt:'210'},
+    {nome:'Fernanda Lima',idade:28,sexo:'Feminino',tipo:'Trauma / Acidente',desc:'Vítima de acidente de moto. Trauma craniano com perda de consciência por 5 minutos. GCS 13.',priority:'Laranja',status:'Em Atendimento',obs:'TC de crânio solicitada. Colar cervical em uso.',pa:'130/85',fc:'96',temp:'36.5°C',spo2:'97%',fr:'18',hgt:'90'},
+    {nome:'Antônio Souza',idade:72,sexo:'Masculino',tipo:'AVC / Neurológico',desc:'Desvio de comissura labial e fraqueza em membro superior direito de início súbito há 1 hora. Afasia parcial.',priority:'Vermelho',status:'Aguardando',obs:'',pa:'175/100',fc:'88',temp:'36.9°C',spo2:'96%',fr:'16',hgt:'130'},
+    {nome:'Juliana Castro',idade:35,sexo:'Feminino',tipo:'Gestante / Obstétrico',desc:'34 semanas de gestação. Dor abdominal intensa e sangramento vaginal. PA elevada.',priority:'Laranja',status:'Aguardando',obs:'',pa:'160/100',fc:'110',temp:'37.1°C',spo2:'98%',fr:'20',hgt:'85'},
+    {nome:'Miguel Pereira',idade:8,sexo:'Masculino',tipo:'Alérgico / Anafilaxia',desc:'Criança com urticária generalizada, edema de lábios e dificuldade para respirar após comer amendoim.',priority:'Vermelho',status:'Em Atendimento',obs:'Adrenalina 0,3mg IM administrada.',pa:'90/60',fc:'130',temp:'37.2°C',spo2:'91%',fr:'30',hgt:'88'},
+    {nome:'Cláudia Mendes',idade:45,sexo:'Feminino',tipo:'Intoxicação / Overdose',desc:'Ingestão de quantidade desconhecida de benzodiazepínicos há aproximadamente 2 horas. Rebaixamento de consciência.',priority:'Laranja',status:'Aguardando',obs:'',pa:'100/65',fc:'62',temp:'36.2°C',spo2:'93%',fr:'10',hgt:'72'},
+    {nome:'José Oliveira',idade:60,sexo:'Masculino',tipo:'Dificuldade Respiratória',desc:'Dispneia progressiva há 3 dias. Piora nas últimas horas. DPOC conhecido. Chiado audível.',priority:'Amarelo',status:'Aguardando',obs:'',pa:'145/90',fc:'95',temp:'37.8°C',spo2:'88%',fr:'28',hgt:'105'},
+    {nome:'Beatriz Santos',idade:22,sexo:'Feminino',tipo:'Febre / Infecção',desc:'Febre de 39.5°C há 2 dias, dor de garganta intensa e dificuldade para engolir.',priority:'Amarelo',status:'Alta',obs:'Amoxicilina prescrita. Alta com retorno em 48h.',pa:'110/70',fc:'98',temp:'39.5°C',spo2:'99%',fr:'16',hgt:'90'},
+    {nome:'Pedro Nascimento',idade:30,sexo:'Masculino',tipo:'Fratura / Ortopédico',desc:'Fratura fechada de rádio distal após queda. Dor moderada, deformidade visível.',priority:'Verde',status:'Aguardando',obs:'',pa:'120/78',fc:'80',temp:'36.6°C',spo2:'99%',fr:'15',hgt:'92'},
+    {nome:'Lúcia Barbosa',idade:85,sexo:'Feminino',tipo:'Outros Sintomas',desc:'Tontura e fraqueza geral há 3 dias. Sem queixas específicas. Filhos relatam confusão.',priority:'Verde',status:'Alta',obs:'Exames solicitados. Orientações dadas. Retorno programado.',pa:'118/72',fc:'76',temp:'36.4°C',spo2:'97%',fr:'14',hgt:'88'},
+  ];
+  mock.forEach(m=>{counter++;tickets.push({id:'#TRG-'+pad(counter),...m,ts:nowStr()});});
+}
+
+// ===== UTILS =====
+function pad(n){return String(n).padStart(4,'0')}
+function nowStr(){const d=new Date();return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function initials(n){return n.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+function pClass(p){return p==='Vermelho'?'vermelho':p==='Laranja'?'laranja':p==='Amarelo'?'amarelo':p==='Verde'?'verde':'azul'}
+function priorityBadge(p){return`<span class="badge badge-${pClass(p)}">${p}</span>`}
+function statusBadge(s){
+  const c=s==='Aguardando'?'aguardando':s==='Em Atendimento'?'atendimento':s==='Óbito'?'obito':'resolvido';
+  return`<span class="badge badge-${c}">${s}</span>`
+}
+function roleBadge(r){const c={'Admin':'admin','Médico':'medico','Enfermeiro':'enfermeiro','Recepcionista':'recepcionista'}[r]||'recepcionista';return`<span class="badge badge-${c}">${r}</span>`}
+const pOrder={'Vermelho':0,'Laranja':1,'Amarelo':2,'Verde':3,'Azul':4};
+
+// ===== SCREENS =====
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+
+// ===== AUTH =====
+function doLogin(){
+  const email=document.getElementById('li-email').value.trim();
+  const pass=document.getElementById('li-pass').value;
+  ['li-email-row','li-pass-row'].forEach(id=>document.getElementById(id).classList.remove('has-error'));
+  const u=users.find(x=>x.email===email);
+  if(!u){document.getElementById('li-email-row').classList.add('has-error');return}
+  if(u.pass!==pass){document.getElementById('li-pass-row').classList.add('has-error');return}
+  currentUser=u;
+  document.getElementById('sb-avatar').textContent=initials(u.nome);
+  document.getElementById('sb-name').textContent=u.nome.split(' ').slice(0,2).join(' ');
+  document.getElementById('sb-role').textContent=u.role;
+  const isAdmin=u.role==='Admin';
+  document.getElementById('nav-sec-admin').style.display=isAdmin?'block':'none';
+  document.getElementById('nav-usuarios').style.display=isAdmin?'flex':'none';
+  showScreen('app-screen');navigate('dashboard');
+  showToast('👋 Bem-vindo, '+u.nome.split(' ')[0]+'!','success');
+}
+
+function doRegister(){
+  const nome=document.getElementById('rg-nome').value.trim();
+  const email=document.getElementById('rg-email').value.trim();
+  const pass=document.getElementById('rg-pass').value;
+  const role=document.querySelector('.role-btn.selected')?.dataset.role||'Recepcionista';
+  let ok=true;
+  ['rg-nome-row','rg-email-row','rg-pass-row'].forEach(id=>document.getElementById(id).classList.remove('has-error'));
+  if(!nome){document.getElementById('rg-nome-row').classList.add('has-error');ok=false}
+  if(!email||!email.includes('@')||users.find(u=>u.email===email)){document.getElementById('rg-email-row').classList.add('has-error');ok=false}
+  if(pass.length<6){document.getElementById('rg-pass-row').classList.add('has-error');ok=false}
+  if(!ok)return;
+  users.push({id:users.length+1,nome,email,pass,role,since:new Date().toLocaleDateString('pt-BR',{month:'short',year:'numeric'})});
+  showToast('✔ Conta criada! Faça login.','success');
+  document.getElementById('rg-nome').value='';document.getElementById('rg-email').value='';document.getElementById('rg-pass').value='';
+  showScreen('screen-login');
+}
+
+function doLogout(){currentUser=null;document.getElementById('li-email').value='';document.getElementById('li-pass').value='';showScreen('screen-login');showToast('Até logo! 👋','')}
+function selectRole(btn){document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected')}
+
+// ===== NAVIGATION =====
+const pagesMeta={
+  dashboard:{title:'Triagem',sub:'Fila de atendimento — Protocolo de Manchester'},
+  novo:{title:'Novo Paciente',sub:'Registrar entrada e classificação de risco'},
+  usuarios:{title:'Equipe',sub:'Gerenciar profissionais de saúde'},
+  relatorios:{title:'Relatórios',sub:'Estatísticas e análises dos atendimentos'},
+  perfil:{title:'Meu Perfil',sub:'Dados da conta'},
+};
+function navigate(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  const nb=document.getElementById('nav-'+p);if(nb)nb.classList.add('active');
+  document.getElementById('topbar-title').textContent=pagesMeta[p].title;
+  document.getElementById('topbar-sub').textContent=pagesMeta[p].sub;
+  if(p==='relatorios')renderReports();
+  if(p==='usuarios')renderUsers();
+  if(p==='perfil')renderProfile();
+}
+
+// ===== FILTERS =====
+function setFilter(type,val,btn){
+  filters[type]=val;
+  const g=type==='priority'?'priority-filters':'status-filters';
+  document.querySelectorAll('#'+g+' .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');renderTickets();
+}
+
+// ===== FORM =====
+function selectPriority(btn){
+  document.querySelectorAll('.priority-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');selectedPriority=btn.dataset.p;
+  document.getElementById('fr-priority').classList.remove('has-error');
+}
+
+function submitTicket(){
+  const nome=document.getElementById('f-nome').value.trim();
+  const idade=document.getElementById('f-idade').value;
+  const sexo=document.getElementById('f-sexo').value;
+  const tipo=document.getElementById('f-tipo').value;
+  const desc=document.getElementById('f-desc').value.trim();
+  let ok=true;
+  ['fr-nome','fr-idade','fr-sexo','fr-tipo','fr-desc','fr-priority'].forEach(id=>document.getElementById(id).classList.remove('has-error'));
+  if(!nome){document.getElementById('fr-nome').classList.add('has-error');ok=false}
+  const idadeNum=Number(idade);
+  if(idade===''||!Number.isInteger(idadeNum)||idadeNum<0||idadeNum>120){document.getElementById('fr-idade').classList.add('has-error');ok=false}
+  if(!sexo){document.getElementById('fr-sexo').classList.add('has-error');ok=false}
+  if(!tipo){document.getElementById('fr-tipo').classList.add('has-error');ok=false}
+  if(!desc){document.getElementById('fr-desc').classList.add('has-error');ok=false}
+  if(!selectedPriority){document.getElementById('fr-priority').classList.add('has-error');ok=false}
+  if(!ok){showToast('Preencha todos os campos obrigatórios','error');return}
+  counter++;
+  const t={
+    id:'#TRG-'+pad(counter),nome,idade,sexo,tipo,desc,priority:selectedPriority,status:'Aguardando',obs:'',ts:nowStr(),
+    pa:document.getElementById('f-pa').value||'—',fc:document.getElementById('f-fc').value||'—',
+    temp:document.getElementById('f-temp').value||'—',spo2:document.getElementById('f-spo2').value||'—',
+    fr:document.getElementById('f-fr').value||'—',hgt:document.getElementById('f-hgt').value||'—',
+  };
+  tickets.unshift(t);
+  ['f-nome','f-idade','f-pa','f-fc','f-temp','f-spo2','f-fr','f-hgt','f-desc'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-sexo').value='';document.getElementById('f-tipo').value='';
+  document.querySelectorAll('.priority-btn').forEach(b=>b.classList.remove('selected'));selectedPriority='';
+  const banner=document.getElementById('success-banner');
+  document.getElementById('success-text').textContent='Paciente '+t.nome+' registrado como '+t.id;
+  banner.classList.add('show');setTimeout(()=>banner.classList.remove('show'),4000);
+  updateStats();showToast('✔ Paciente '+t.id+' — '+t.priority+' registrado!',t.priority==='Vermelho'?'error':t.priority==='Laranja'?'warning':'success');
+}
+
+// ===== RENDER =====
+function renderTickets(){
+  const list=document.getElementById('tickets-list');
+  let f=tickets.filter(t=>{
+    if(filters.priority!=='Todos'&&t.priority!==filters.priority)return false;
+    if(filters.status!=='Todos'&&t.status!==filters.status)return false;
+    return true;
+  });
+  // Ordena por prioridade e mantém a ordem de chegada quando a prioridade é igual.
+  const arrivalOrder=new Map(tickets.map((t,i)=>[t.id,i]));
+  f.sort((a,b)=>(pOrder[a.priority]-pOrder[b.priority])||(arrivalOrder.get(a.id)-arrivalOrder.get(b.id)));
+  const totalEl=document.getElementById('queue-total');
+  if(totalEl)totalEl.textContent=tickets.length;
+  if(!f.length){list.innerHTML='<div class="empty-state"><div class="empty-icon">🏥</div><p>Nenhum paciente com esses filtros.</p></div>';return}
+  const dotColors={'Vermelho':'#ff2d2d','Laranja':'#ff8c00','Amarelo':'#ffd600','Verde':'#00e676','Azul':'#3b82f6'};
+  list.innerHTML=f.map((t,i)=>`
+    <div class="ticket-card urgency-${pClass(t.priority)}" onclick="openModal('${t.id}')" style="animation-delay:${i*.04}s">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:76px">
+        <div class="ticket-priority-dot" style="background:${dotColors[t.priority]};box-shadow:0 0 8px ${dotColors[t.priority]}66"></div>
+        <div class="ticket-id">${t.id}</div>
+      </div>
+      <div class="ticket-info">
+        <div class="ticket-name">${t.nome} <span style="font-size:12px;color:var(--text-muted);font-weight:400">${t.idade} anos • ${t.sexo}</span></div>
+        <div class="ticket-desc">${t.tipo} — ${t.desc}</div>
+      </div>
+      <div class="ticket-meta">
+        ${priorityBadge(t.priority)}
+        ${statusBadge(t.status)}
+        <span class="ticket-time">${t.ts}</span>
+      </div>
+    </div>`).join('');
+}
+
+function updateStats(){
+  ['Vermelho','Laranja','Amarelo','Verde','Azul'].forEach(p=>{
+    const key={'Vermelho':'v','Laranja':'l','Amarelo':'a','Verde':'g','Azul':'b'}[p];
+    document.getElementById('stat-'+key).textContent=tickets.filter(t=>t.priority===p&&t.status!=='Alta'&&t.status!=='Óbito').length;
+  });
+  const crit=tickets.filter(t=>t.priority==='Vermelho'&&t.status==='Aguardando').length;
+  const badge=document.getElementById('critical-badge');
+  badge.textContent=crit;badge.style.display=crit>0?'inline':'none';
+  renderTickets();
+}
+
+// ===== MODAL =====
+function openModal(id){
+  const t=tickets.find(x=>x.id===id);if(!t)return;
+  activeModal=id;
+  document.getElementById('m-id').textContent='Protocolo '+t.id;
+  document.getElementById('m-name').textContent=t.nome;
+  document.getElementById('m-idsexo').textContent=t.idade+' anos — '+t.sexo;
+  document.getElementById('m-tipo').textContent=t.tipo;
+  document.getElementById('m-priority').innerHTML=priorityBadge(t.priority);
+  document.getElementById('m-status').innerHTML=statusBadge(t.status);
+  document.getElementById('m-time').textContent=t.ts;
+  document.getElementById('m-proto').textContent=t.id;
+  document.getElementById('m-desc').textContent=t.desc;
+  document.getElementById('m-obs').value=t.obs;
+  document.getElementById('m-vitals').innerHTML=[
+    {l:'PA',v:t.pa},{l:'FC',v:t.fc},{l:'Temp',v:t.temp},{l:'SpO2',v:t.spo2},{l:'FR',v:t.fr},{l:'HGT',v:t.hgt}
+  ].map(x=>`<div class="vital-item"><div class="vl">${x.v||'—'}</div><div class="vn">${x.l}</div></div>`).join('');
+  const canEdit=currentUser&&(currentUser.role==='Admin'||currentUser.role==='Médico'||currentUser.role==='Enfermeiro');
+  document.getElementById('m-status-section').style.display=canEdit?'block':'none';
+  document.getElementById('m-delete-btn').style.display=currentUser?.role==='Admin'?'block':'none';
+  document.getElementById('m-obs').readOnly=!canEdit;
+  if(canEdit)renderStatusBtns(t);
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function renderStatusBtns(t){
+  const btns=document.getElementById('m-status-btns');
+  const opts=[];
+  if(t.status==='Aguardando')opts.push({l:'▶ Iniciar Atendimento',c:'btn-primary',v:'Em Atendimento'});
+  if(t.status==='Em Atendimento')opts.push({l:'✔ Dar Alta',c:'btn-success',v:'Alta'},{l:'💀 Registrar Óbito',c:'btn-danger',v:'Óbito'});
+  if(t.status==='Alta'||t.status==='Óbito')opts.push({l:'↩ Reabrir',c:'btn-ghost',v:'Aguardando'});
+  btns.innerHTML=opts.map(o=>`<button class="btn ${o.c}" onclick="changeStatus('${o.v}')">${o.l}</button>`).join('');
+}
+
+function changeStatus(s){
+  const t=tickets.find(x=>x.id===activeModal);if(!t)return;
+  t.status=s;renderStatusBtns(t);
+  document.getElementById('m-status').innerHTML=statusBadge(t.status);
+  updateStats();
+  const msgs={'Em Atendimento':'Atendimento iniciado','Alta':'Paciente recebeu alta ✔','Óbito':'Óbito registrado','Aguardando':'Paciente reaberto'};
+  showToast(msgs[s]||s,s==='Alta'?'success':s==='Óbito'?'error':'warning');
+}
+
+function saveObs(){const t=tickets.find(x=>x.id===activeModal);if(t)t.obs=document.getElementById('m-obs').value}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');activeModal=null}
+function closeModalOverlay(e){if(e.target===document.getElementById('modal-overlay'))closeModal()}
+function confirmDelete(){document.getElementById('confirm-overlay').classList.add('open')}
+function closeConfirm(){document.getElementById('confirm-overlay').classList.remove('open')}
+function deleteTicket(){const id=activeModal;tickets=tickets.filter(t=>t.id!==id);closeConfirm();closeModal();updateStats();showToast('Registro removido','warning')}
+
+// ===== USERS =====
+function renderUsers(){
+  document.getElementById('users-tbody').innerHTML=users.map(u=>`
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px"><div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--critical),var(--high));display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:10px;font-weight:700;color:#fff">${initials(u.nome)}</div>${u.nome}</div></td>
+      <td style="color:var(--text-muted)">${u.email}</td>
+      <td>${roleBadge(u.role)}</td>
+      <td style="font-family:var(--font-mono)">${tickets.filter(t=>t.nome===u.nome).length}</td>
+      <td>${u.id!==currentUser?.id?`<button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="removeUser(${u.id})">Remover</button>`:'<span style="color:var(--text-muted);font-size:11px">você</span>'}</td>
+    </tr>`).join('');
+}
+function removeUser(id){if(id===currentUser?.id)return;users=users.filter(u=>u.id!==id);renderUsers();showToast('Profissional removido','warning')}
+function openAddUser(){document.getElementById('adduser-overlay').classList.add('open')}
+function closeAddUser(){document.getElementById('adduser-overlay').classList.remove('open')}
+function saveNewUser(){
+  const nome=document.getElementById('au-nome').value.trim();
+  const email=document.getElementById('au-email').value.trim();
+  const pass=document.getElementById('au-pass').value;
+  const role=document.getElementById('au-role').value;
+  let ok=true;
+  ['au-nome-row','au-email-row','au-pass-row'].forEach(id=>document.getElementById(id).classList.remove('has-error'));
+  if(!nome){document.getElementById('au-nome-row').classList.add('has-error');ok=false}
+  if(!email||!email.includes('@')||users.find(u=>u.email===email)){document.getElementById('au-email-row').classList.add('has-error');ok=false}
+  if(pass.length<6){document.getElementById('au-pass-row').classList.add('has-error');ok=false}
+  if(!ok)return;
+  users.push({id:users.length+1,nome,email,pass,role,since:new Date().toLocaleDateString('pt-BR',{month:'short',year:'numeric'})});
+  closeAddUser();renderUsers();showToast('✔ Profissional cadastrado!','success');
+  document.getElementById('au-nome').value='';document.getElementById('au-email').value='';document.getElementById('au-pass').value='';
+}
+
+// ===== PROFILE =====
+function renderProfile(){
+  if(!currentUser)return;
+  document.getElementById('prof-avatar').textContent=initials(currentUser.nome);
+  document.getElementById('prof-name').textContent=currentUser.nome;
+  document.getElementById('prof-role').textContent=currentUser.role;
+  document.getElementById('prof-email').textContent=currentUser.email;
+  document.getElementById('prof-role2').innerHTML=roleBadge(currentUser.role);
+  document.getElementById('prof-since').textContent=currentUser.since;
+  document.getElementById('prof-tickets').textContent=tickets.filter(t=>t.status==='Em Atendimento'||t.status==='Alta').length+' pacientes';
+}
+
+// ===== REPORTS =====
+function renderReports(){
+  const sc={'Aguardando':0,'Em Atendimento':0,'Alta':0,'Óbito':0};
+  const tc={},pc={'Vermelho':0,'Laranja':0,'Amarelo':0,'Verde':0,'Azul':0};
+  tickets.forEach(t=>{sc[t.status]=(sc[t.status]||0)+1;tc[t.tipo]=(tc[t.tipo]||0)+1;pc[t.priority]=(pc[t.priority]||0)+1});
+  document.getElementById('report-status').innerHTML=Object.entries(sc).map(([k,v])=>`<div class="status-row"><span>${statusBadge(k)}</span><span class="status-row-val">${v}</span></div>`).join('');
+  const mt=Math.max(...Object.values(tc),1);
+  document.getElementById('report-types').innerHTML=Object.entries(tc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar-row"><span class="bar-label">${k.split('/')[0].trim()}</span><div class="bar-track"><div class="bar-fill" style="width:${(v/mt*100).toFixed(0)}%"></div></div><span class="bar-count">${v}</span></div>`).join('');
+  const pColors={'Vermelho':'#ff2d2d','Laranja':'#ff8c00','Amarelo':'#ffd600','Verde':'#00e676','Azul':'#3b82f6'};
+  const mp=Math.max(...Object.values(pc),1);
+  document.getElementById('report-urgency').innerHTML=Object.entries(pc).map(([k,v])=>`<div class="bar-row"><span class="bar-label">${k}</span><div class="bar-track"><div class="bar-fill" style="width:${(v/mp*100).toFixed(0)}%;background:${pColors[k]}"></div></div><span class="bar-count">${v}</span></div>`).join('');
+  const tempos={'Vermelho':'Imediato (0 min)','Laranja':'Muito urgente (≤10 min)','Amarelo':'Urgente (≤30 min)','Verde':'Pouco urgente (≤120 min)','Azul':'Não urgente (≤240 min)'};
+  document.getElementById('report-time').innerHTML=Object.entries(tempos).map(([k,v])=>`<div class="status-row"><span>${priorityBadge(k)}</span><span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted)">${v}</span></div>`).join('');
+}
+
+function copyReport(){
+  if(!tickets.length){showToast('Não há pacientes para exportar.','warning');return}
+  const headers=['Protocolo','Nome','Idade','Sexo','Queixa principal','Classificação','Status','Data e hora','Pressão arterial','Frequência cardíaca','Temperatura','SpO2','Frequência respiratória','Glicemia','Observações'];
+  const csvCell=value=>{
+    const safe=String(value??'').replace(/\r?\n/g,' ');
+    return '"'+safe.replace(/"/g,'""')+'"';
+  };
+  const rows=tickets.map(t=>[t.id,t.nome,t.idade,t.sexo,t.tipo,t.priority,t.status,t.ts,t.pa,t.fc,t.temp,t.spo2,t.fr,t.hgt,t.obs||'']);
+  const csv='\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(';')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='MedFlow_relatorio_'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showToast('Relatório CSV baixado.','success');
+}
+
+// ===== TOAST =====
+function showToast(msg,type='info'){
+  const c=document.getElementById('toast-container');
+  const d=document.createElement('div');d.className='toast '+type;d.textContent=msg;c.appendChild(d);
+  setTimeout(()=>{d.style.animation='toastOut .3s ease forwards';setTimeout(()=>d.remove(),300)},3000);
+}
+
+// ===== CLOCK =====
+setInterval(()=>{const el=document.getElementById('topbar-clock');if(el)el.textContent=new Date().toLocaleTimeString('pt-BR')},1000);
+
+// ===== INIT =====
+initUsers();initTickets();
+</script>
+</body>
+</html>
